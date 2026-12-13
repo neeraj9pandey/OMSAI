@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RADHA MEDICAL STORE - Stock & Price List</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f4f7f6;color:#333}
+.hdr{background:#004d99;color:#fff;padding:18px;text-align:center}
+.hdr h1{margin:0 0 6px;font-size:24px}
+.hdr p{margin:0;font-size:14px}
+.info{background:#e6f0ff;padding:12px 15px;border-bottom:2px solid #004d99;font-size:14px}
+.grid{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}
+.box{max-width:1000px;margin:15px auto;padding:0 15px}
+.srch{width:100%;padding:12px;font-size:16px;border:2px solid #004d99;border-radius:5px;box-sizing:border-box;margin-bottom:12px}
+.tbl-wrap{overflow-x:auto;background:#fff;border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.1);max-height:500px}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid #ddd;font-size:13.5px}
+th{background:#004d99;color:#fff;position:sticky;top:0}
+tr:nth-child(even){background:#f9fbfd}
+.ok{color:green;font-weight:bold}
+.no{color:red;font-weight:bold}
+.qr-box{background:#fff;border:2px solid #004d99;border-radius:8px;padding:20px;text-align:center;margin-top:25px}
+.qr-box img{margin:10px auto;display:block;border:1px solid #ddd;padding:8px;background:#fff}
+.print-btn{background:#198754;color:#fff;border:none;padding:10px 22px;font-size:15px;font-weight:bold;border-radius:5px;cursor:pointer;margin-top:10px}
+@media print{.srch,.tbl-wrap,.print-btn,#cnt,#dt{display:none!important}.qr-box{border:none;margin-top:0}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+<h1 id="fName">RADHA MEDICAL STORE</h1>
+<p id="fAddr">WARD 4, RAM MANDIR COLONY, OBRA, SONBHADRA</p>
+</div>
+
+<div class="info"><div class="grid">
+<div><b>Drug Lic. No.:</b> <span id="dl">UP64200000609, UP64200000608</span></div>
+<div><b>GSTIN:</b> <span id="gst">09ABSPG2983K1ZY</span></div>
+<div><b>Mobile No.:</b> <span id="ph">8931047245</span></div>
+<div><b>Pharmacist:</b> <span id="pName">NEERAJ PANDEY</span></div>
+<div><b>Reg. No.:</b> <span id="pNo">230911111XXXX</span></div>
+</div></div>
+
+<div class="box">
+<div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;font-weight:bold">
+<span id="cnt" style="color:#004d99">कुल प्रोडक्ट्स: लोड हो रहा है...</span>
+<span id="dt" style="color:#d9534f">अपडेट: आज</span>
+</div>
+
+<input type="text" id="q" class="srch" onkeyup="flt()" placeholder="दवा का नाम या कंपनी खोजें...">
+
+<div class="tbl-wrap"><table id="tbl">
+<thead><tr><th>S.No</th><th>Brand Name</th><th>Manufacturer</th><th>Packing</th><th>PTR (₹)</th><th>PTC (₹)</th><th>MRP (₹)</th><th>Stock</th></tr></thead>
+<tbody id="tb"><tr><td colspan="8" style="text-align:center;padding:20px">दवाओं की लिस्ट लोड हो रही है...</td></tr></tbody>
+</table></div>
+
+<div class="qr-box">
+<h3 style="margin:0 0 8px;color:#004d99">दवा मूल्य एवं स्टॉक सूची देखने के लिए QR कोड स्कैन करें</h3>
+<img id="qrImg" src="" alt="Store QR Code" width="200" height="200">
+<p id="siteUrlText" style="font-weight:bold;color:#333;margin:5px 0;word-break:break-all"></p>
+<button type="button" class="print-btn" onclick="window.print()">🖨️ QR कोड पोस्टर प्रिंट करें (Free)</button>
+</div>
+</div>
+
+<script>
+window.onload = function(){
+    var currentUrl = window.location.href;
+    document.getElementById('siteUrlText').innerText = currentUrl;
+    document.getElementById('qrImg').src = "https://qrserver.com" + encodeURIComponent(currentUrl);
+
+    fetch('stock.csv')
+    .then(function(r){ return r.text(); })
+    .then(function(txt){ parseData(txt); })
+    .catch(function(){
+        document.getElementById('tb').innerHTML = '<tr><td colspan="8" style="text-align:center;color:red;padding:20px">stock.csv फाइल लोड नहीं हो सकी।</td></tr>';
+    });
+};
+
+function splitLine(l){
+    var a=[],c='',q=false;
+    for(var i=0;i<l.length;i++){
+        var ch=l[i];
+        if(ch==='"')q=!q;
+        else if(ch===','&&!q){a.push(c.trim());c='';}
+        else c+=ch;
+    }
+    a.push(c.trim());
+    return a;
+}
+
+function parseData(txt){
+    var lines=txt.split(/\r?\n/),tb=document.getElementById('tb'),h=[],hdr=false,n=0;
+    for(var i=0;i<lines.length;i++){
+        if(!lines[i].trim())continue;
+        var c=splitLine(lines[i]),k=(c[0]||'').toUpperCase();
+        if(!hdr){
+            if(k.indexOf('FIRM NAME')>-1)document.getElementById('fName').innerText=c[1]||'-';
+            else if(k.indexOf('FIRM ADDRESS')>-1)document.getElementById('fAddr').innerText=c[1]||'-';
+            else if(k.indexOf('GSTIN')>-1){
+                document.getElementById('gst').innerText=c[1]||'-';
+                if(c[3])document.getElementById('ph').innerText=c[3].replace(/\./g,'').trim();
+            }
+            else if(k.indexOf('D.L.NO')>-1)document.getElementById('dl').innerText=c[1]||'-';
+            else if(k.indexOf('PHARMASIST')>-1||k.indexOf('PHARMACIST')>-1){
+                document.getElementById('pName').innerText=c[1]||'-';
+                if(c[3])document.getElementById('pNo').innerText=c[3]||'-';
+            }
+            else if(k.indexOf('SERIAL NO')>-1)hdr=true;
+            continue;
+        }
+        if(hdr&&c.length>=8&&c[0]!==''&&!isNaN(c[0])){
+            var s=parseInt(c[7])||0,p=parseInt(c[8])||0,cls=(s>0||p>0)?'ok':'no';
+            h.push('<tr><td>'+c[0]+'</td><td><b>'+(c[2]||'-')+'</b></td><td>'+(c[1]||'-')+'</td><td>'+(c[3]||'-')+'</td><td>'+(c[5]||'0')+'</td><td>'+(c[6]||'0')+'</td><td>'+(c[4]||'0')+'</td><td class="'+cls+'">'+s+' Strip, '+p+' Pcs</td></tr>');
+            n++;
+        }
+    }
+    tb.innerHTML=h.join('');
+    document.getElementById('cnt').innerText='कुल प्रोडक्ट्स: '+n;
+    document.getElementById('dt').innerText='अपडेट: '+new Date().toLocaleDateString('en-GB');
+}
+
+function flt(){
+    var v=document.getElementById('q').value.toUpperCase(),tr=document.getElementById('tbl').getElementsByTagName('tr');
+    for(var i=1;i<tr.length;i++){
+        var t1=tr[i].cells[1],t2=tr[i].cells[2];
+        if(t1&&t2){
+            var s=(t1.innerText+' '+t2.innerText).toUpperCase();
+            tr[i].style.display=s.indexOf(v)>-1?'':'none';
+        }
+    }
+}
+</script>
+</body>
+</html>
